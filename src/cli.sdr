@@ -18,20 +18,20 @@ use sys.proc.{exit}
 // ============================================================================
 
 /// Expected scalar type for an option or positional argument value.
-pub data ValueKind : Eq {
+pub data ValueKind {
     ValString,
     ValInt,
     ValFloat,
     ValBool,
-}
+} : Eq
 
 /// Typed value produced by parsing an option or positional argument.
-pub data Value : Eq {
+pub data Value {
     VString(String),
     VInt(Int),
     VFloat(Float),
     VBool(Bool),
-}
+} : Eq
 
 /// Specification for a boolean switch (`--flag` / `-f`).
 pub data FlagSpec {
