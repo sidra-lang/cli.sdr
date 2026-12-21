@@ -87,7 +87,7 @@ pub data Command {
 pub type App = Command
 
 /// Parsed command-line arguments, flags, options, and matched subcommand.
-/// Fully immutable and `Send`-safe for sharing across concurrent tasks (`std.task`).
+/// Fully immutable and `Send`-safe for sharing across concurrent tasks (`std.conc`).
 pub data Matches {
     MkMatches {
         matchCmd: String,
