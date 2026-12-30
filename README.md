@@ -17,7 +17,7 @@ Add `cli.sdr` to your `sidra.toml`:
 
 ```toml
 [deps]
-cli = { git = "github.com/sidra-lang/cli.sdr", version = "0.1.0" }
+cli = { git = "github.com/sidra-lang/cli.sdr", version = "0.2.0" }
 ```
 
 ## Quick Start
