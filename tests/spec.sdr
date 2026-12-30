@@ -20,7 +20,7 @@ use cli.{
 use std.option.{Option, Some, None}
 use std.result.{Result, Ok, Err}
 use std.str.{intToStr, floatToStr, boolToStr, strContains, strJoin}
-use std.list.{listLen, listMap}
+use std.control.{len, map}
 use sys.io.{eprintLn}
 use sys.proc.{exit}
 
@@ -168,7 +168,7 @@ def main(): Void = {
     // Multi-value Int option
     let multiIntApp = withOpt(app("sum"), optMultiple(optShort(intOpt("num"), "n")));
     let mInts = mustParse("multi_int", multiIntApp, ["-n", "10", "--num=20", "-n30"]);
-    assertEq("multi_int_vals", "10,20,30", strJoin(listMap(getInts(mInts, "num"), intToStr), ","));
+    assertEq("multi_int_vals", "10,20,30", strJoin(map(getInts(mInts, "num"), intToStr), ","));
 
     // 4. Subcommands & nested subcommands
     let mSub = mustParse("sub_build", demo, ["-v", "build", "-r", "-j", "8", "native"]);
@@ -340,8 +340,8 @@ def main(): Void = {
     assertEq("edge_tag_last_wins", "final", match getString(mEdge1, "tag") { Some(s) -> s, None -> "" });
     assertEq("edge_raw", "final", match getRaw(mEdge1, "tag") { Some(s) -> s, None -> "" });
     assertEq("edge_raw_all_w", "1.25|2.5", strJoin(getRawAll(mEdge1, "weight"), "|"));
-    assertEq("edge_floats", "1.25,2.5", strJoin(listMap(getFloats(mEdge1, "weight"), floatToStr), ","));
-    assertEq("edge_bools", "true,false", strJoin(listMap(getBools(mEdge1, "flagb"), boolToStr), ","));
+    assertEq("edge_floats", "1.25,2.5", strJoin(map(getFloats(mEdge1, "weight"), floatToStr), ","));
+    assertEq("edge_bools", "true,false", strJoin(map(getBools(mEdge1, "flagb"), boolToStr), ","));
     assertEq("edge_files_stdin_and_dd", "-|--help|-V", strJoin(getStrings(mEdge1, "files"), "|"));
 
     // Empty inline value `--tag=`

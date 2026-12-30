@@ -3,7 +3,8 @@
 
 use std.option.{Option, Some, None}
 use std.result.{Result, Ok, Err, isOk}
-use std.list.{listLen, listIsEmpty, listRev, listAppend}
+use std.list.{listRev, listAppend}
+use std.control.{len, isEmpty}
 use std.vec.{Vec, vecNew, vecPush, vecLen, vecGetOr, vecToList}
 use std.map.{Map, mapNew, mapGet, mapInsert}
 use std.buf.{StringBuf, bufNew, bufPushByte, bufPushStr, bufPushLine, bufToString}
@@ -670,7 +671,7 @@ verified def findClosest(query: String, candidates: List String, prefix: String)
         let bestDist = cellNew(999999);
         let qLen = strLen(query);
         let cur = cellNew(candidates);
-        while (!listIsEmpty(cellGet(cur))) {
+        while (!isEmpty(cellGet(cur))) {
             match cellGet(cur) {
                 Nil -> (),
                 Cons(cand, rest) -> {
@@ -701,7 +702,7 @@ verified def findClosest(query: String, candidates: List String, prefix: String)
 verified def allLongNames(cmd: Command): List String = {
     let out = vecNew();
     let fc = cellNew(cmd.cmdFlags);
-    while (!listIsEmpty(cellGet(fc))) {
+    while (!isEmpty(cellGet(fc))) {
         match cellGet(fc) {
             Nil -> (),
             Cons(f, rest) -> {
@@ -711,7 +712,7 @@ verified def allLongNames(cmd: Command): List String = {
         }
     };
     let oc = cellNew(cmd.cmdOpts);
-    while (!listIsEmpty(cellGet(oc))) {
+    while (!isEmpty(cellGet(oc))) {
         match cellGet(oc) {
             Nil -> (),
             Cons(o, rest) -> {
@@ -735,7 +736,7 @@ verified def suggestShort(cmd: Command, ch: String): Option String = {
     let target = toLowerAscii(ch);
     let fc = cellNew(cmd.cmdFlags);
     let found = cellNew(None);
-    while (!listIsEmpty(cellGet(fc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
+    while (!isEmpty(cellGet(fc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
         match cellGet(fc) {
             Nil -> (),
             Cons(f, rest) -> {
@@ -748,7 +749,7 @@ verified def suggestShort(cmd: Command, ch: String): Option String = {
         }
     };
     let oc = cellNew(cmd.cmdOpts);
-    while (!listIsEmpty(cellGet(oc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
+    while (!isEmpty(cellGet(oc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
         match cellGet(oc) {
             Nil -> (),
             Cons(o, rest) -> {
@@ -780,7 +781,7 @@ verified def suggestShort(cmd: Command, ch: String): Option String = {
 verified def suggestSubcommand(cmd: Command, name: String): Option String = {
     let out = vecNew();
     let sc = cellNew(cmd.cmdSubcommands);
-    while (!listIsEmpty(cellGet(sc))) {
+    while (!isEmpty(cellGet(sc))) {
         match cellGet(sc) {
             Nil -> (),
             Cons(sub, rest) -> {
@@ -954,7 +955,7 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
         bufPushStr(b, cmdPath);
         bufPushStr(b, " [OPTIONS]");
         let ac = cellNew(cmd.cmdArgs);
-        while (!listIsEmpty(cellGet(ac))) {
+        while (!isEmpty(cellGet(ac))) {
             match cellGet(ac) {
                 Nil -> (),
                 Cons(a, rest) -> {
@@ -974,7 +975,7 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
                 },
             }
         };
-        if (!listIsEmpty(cmd.cmdSubcommands)) {
+        if (!isEmpty(cmd.cmdSubcommands)) {
             if (cmd.cmdSubcommandRequired) {
                 bufPushStr(b, " <COMMAND>")
             } else {
@@ -988,7 +989,7 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
 verified def formatRowList(b: StringBuf, rows: List (String, String)): Void = {
     let maxW = cellNew(0);
     let c1 = cellNew(rows);
-    while (!listIsEmpty(cellGet(c1))) {
+    while (!isEmpty(cellGet(c1))) {
         match cellGet(c1) {
             Nil -> (),
             Cons((left, _), rest) -> {
@@ -998,7 +999,7 @@ verified def formatRowList(b: StringBuf, rows: List (String, String)): Void = {
         }
     };
     let c2 = cellNew(rows);
-    while (!listIsEmpty(cellGet(c2))) {
+    while (!isEmpty(cellGet(c2))) {
         match cellGet(c2) {
             Nil -> (),
             Cons((left, right), rest) -> {
@@ -1039,12 +1040,12 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
     bufPushLine(b, renderUsageLine(cmd, cmdPath));
 
     // Arguments section
-    if (!listIsEmpty(cmd.cmdArgs)) {
+    if (!isEmpty(cmd.cmdArgs)) {
         bufPushByte(b, 10);
         bufPushLine(b, "Arguments:");
         let rows = vecNew();
         let ac = cellNew(cmd.cmdArgs);
-        while (!listIsEmpty(cellGet(ac))) {
+        while (!isEmpty(cellGet(ac))) {
             match cellGet(ac) {
                 Nil -> (),
                 Cons(a, rest) -> {
@@ -1073,7 +1074,7 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
     bufPushLine(b, "Options:");
     let optRows = vecNew();
     let fc = cellNew(cmd.cmdFlags);
-    while (!listIsEmpty(cellGet(fc))) {
+    while (!isEmpty(cellGet(fc))) {
         match cellGet(fc) {
             Nil -> (),
             Cons(f, rest) -> {
@@ -1087,7 +1088,7 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
         }
     };
     let oc = cellNew(cmd.cmdOpts);
-    while (!listIsEmpty(cellGet(oc))) {
+    while (!isEmpty(cellGet(oc))) {
         match cellGet(oc) {
             Nil -> (),
             Cons(o, rest) -> {
@@ -1128,12 +1129,12 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
     formatRowList(b, vecToList(optRows));
 
     // Subcommands section
-    if (!listIsEmpty(cmd.cmdSubcommands)) {
+    if (!isEmpty(cmd.cmdSubcommands)) {
         bufPushByte(b, 10);
         bufPushLine(b, "Commands:");
         let subRows = vecNew();
         let sc = cellNew(cmd.cmdSubcommands);
-        while (!listIsEmpty(cellGet(sc))) {
+        while (!isEmpty(cellGet(sc))) {
             match cellGet(sc) {
                 Nil -> (),
                 Cons(sub, rest) -> {
@@ -1338,7 +1339,7 @@ verified def recordOptValue(
 verified def listToVec(xs: List String): Vec String = {
     let v = vecNew();
     let cur = cellNew(xs);
-    while (!listIsEmpty(cellGet(cur))) {
+    while (!isEmpty(cellGet(cur))) {
         match cellGet(cur) {
             Nil -> (),
             Cons(h, t) -> {
@@ -1365,7 +1366,7 @@ verified def freezeFlags(flags: List FlagSpec, m: Map String Int): List (String,
     let out = vecNew();
     let seen: Map String Bool = mapNew();
     let cur = cellNew(flags);
-    while (!listIsEmpty(cellGet(cur))) {
+    while (!isEmpty(cellGet(cur))) {
         match cellGet(cur) {
             Nil -> (),
             Cons(f, rest) -> {
@@ -1390,7 +1391,7 @@ verified def freezeEntries(opts: List OptSpec, args: List ArgSpec, m: Map String
     let out = vecNew();
     let seen: Map String Bool = mapNew();
     let oc = cellNew(opts);
-    while (!listIsEmpty(cellGet(oc))) {
+    while (!isEmpty(cellGet(oc))) {
         match cellGet(oc) {
             Nil -> (),
             Cons(o, rest) -> {
@@ -1409,7 +1410,7 @@ verified def freezeEntries(opts: List OptSpec, args: List ArgSpec, m: Map String
         }
     };
     let ac = cellNew(args);
-    while (!listIsEmpty(cellGet(ac))) {
+    while (!isEmpty(cellGet(ac))) {
         match cellGet(ac) {
             Nil -> (),
             Cons(a, rest) -> {
@@ -1599,7 +1600,7 @@ verified def parseWithPath(cmd: Command, argv: List String, cmdPath: String): Re
             // Non-flag token (before `--`):
             // Fill any currently required positional slot first; otherwise check subcommands
             // before falling back to optional/variadic positional arguments.
-            if (!listIsEmpty(cmd.cmdSubcommands)) {
+            if (!isEmpty(cmd.cmdSubcommands)) {
                 let posCount = vecLen(posVec);
                 if (currentArgRequired(cmd.cmdArgs, posCount)) {
                     vecPush(posVec, tok)
@@ -1644,7 +1645,7 @@ verified def parseWithPath(cmd: Command, argv: List String, cmdPath: String): Re
                 // Apply option defaults & check required options
                 let optErr: Cell (Option CliError) = cellNew(None);
                 let oc = cellNew(cmd.cmdOpts);
-                while (!listIsEmpty(cellGet(oc)) && match cellGet(optErr) { None -> true, Some(_) -> false }) {
+                while (!isEmpty(cellGet(oc)) && match cellGet(optErr) { None -> true, Some(_) -> false }) {
                     match cellGet(oc) {
                         Nil -> (),
                         Cons(o, rest) -> {
@@ -1676,7 +1677,7 @@ verified def parseWithPath(cmd: Command, argv: List String, cmdPath: String): Re
                         let pIdx = cellNew(0);
                         let nPos = vecLen(posVec);
                         let ac = cellNew(cmd.cmdArgs);
-                        while (!listIsEmpty(cellGet(ac)) && match cellGet(posErr) { None -> true, Some(_) -> false }) {
+                        while (!isEmpty(cellGet(ac)) && match cellGet(posErr) { None -> true, Some(_) -> false }) {
                             match cellGet(ac) {
                                 Nil -> (),
                                 Cons(a, rest) -> {
@@ -1947,7 +1948,7 @@ pub verified def getStrings(m: Matches, name: String): List String =
         Some(xs) -> {
             let out = vecNew();
             let cur = cellNew(xs);
-            while (!listIsEmpty(cellGet(cur))) {
+            while (!isEmpty(cellGet(cur))) {
                 match cellGet(cur) {
                     Nil -> (),
                     Cons(VString(s), rest) -> {
@@ -1968,7 +1969,7 @@ pub verified def getInts(m: Matches, name: String): List Int =
         Some(xs) -> {
             let out = vecNew();
             let cur = cellNew(xs);
-            while (!listIsEmpty(cellGet(cur))) {
+            while (!isEmpty(cellGet(cur))) {
                 match cellGet(cur) {
                     Nil -> (),
                     Cons(VInt(v), rest) -> {
@@ -1989,7 +1990,7 @@ pub verified def getFloats(m: Matches, name: String): List Float =
         Some(xs) -> {
             let out = vecNew();
             let cur = cellNew(xs);
-            while (!listIsEmpty(cellGet(cur))) {
+            while (!isEmpty(cellGet(cur))) {
                 match cellGet(cur) {
                     Nil -> (),
                     Cons(VFloat(v), rest) -> {
@@ -2010,7 +2011,7 @@ pub verified def getBools(m: Matches, name: String): List Bool =
         Some(xs) -> {
             let out = vecNew();
             let cur = cellNew(xs);
-            while (!listIsEmpty(cellGet(cur))) {
+            while (!isEmpty(cellGet(cur))) {
                 match cellGet(cur) {
                     Nil -> (),
                     Cons(VBool(v), rest) -> {
