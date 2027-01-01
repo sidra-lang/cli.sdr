@@ -618,45 +618,47 @@ verified def editDistance(a0: String, b0: String): Int
     } else {
         let prev = arrayNew(n + 1, 0);
         let curr = arrayNew(n + 1, 0);
-        let j0 = cellNew(0);
-        while (cellGet(j0) <= n)
-            invariant 0 <= cellGet(j0) && cellGet(j0) <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
-            decreases n + 1 - cellGet(j0)
+        for (j0 = 0)
+            invariant 0 <= j0 && j0 <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
+            decreases n + 1 - j0
         {
-            arraySet(prev, cellGet(j0), cellGet(j0));
-            cellSet(j0, cellGet(j0) + 1)
+            if (j0 <= n) {
+                arraySet(prev, j0, j0);
+                continue(j0 + 1)
+            } else ()
         };
-        let i = cellNew(1);
-        while (cellGet(i) <= m)
-            invariant 1 <= cellGet(i) && cellGet(i) <= m + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
-            decreases m + 1 - cellGet(i)
+        for (ii = 1)
+            invariant 1 <= ii && ii <= m + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
+            decreases m + 1 - ii
         {
-            let ii = cellGet(i);
-            arraySet(curr, 0, ii);
-            let ca = lowerAsciiByte(strByteAt(a0, ii - 1));
-            let j = cellNew(1);
-            while (cellGet(j) <= n)
-                invariant 1 <= cellGet(j) && cellGet(j) <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
-                decreases n + 1 - cellGet(j)
-            {
-                let jj = cellGet(j);
-                let cb = lowerAsciiByte(strByteAt(b0, jj - 1));
-                let cost = if (ca == cb) 0 else 1;
-                let del = arrayGet(prev, jj) + 1;
-                let ins = arrayGet(curr, jj - 1) + 1;
-                let sub = arrayGet(prev, jj - 1) + cost;
-                arraySet(curr, jj, min3(del, ins, sub));
-                cellSet(j, jj + 1)
-            };
-            let k = cellNew(0);
-            while (cellGet(k) <= n)
-                invariant 0 <= cellGet(k) && cellGet(k) <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
-                decreases n + 1 - cellGet(k)
-            {
-                arraySet(prev, cellGet(k), arrayGet(curr, cellGet(k)));
-                cellSet(k, cellGet(k) + 1)
-            };
-            cellSet(i, ii + 1)
+            if (ii <= m) {
+                arraySet(curr, 0, ii);
+                let ca = lowerAsciiByte(strByteAt(a0, ii - 1));
+                for (jj = 1)
+                    invariant 1 <= jj && jj <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
+                    decreases n + 1 - jj
+                {
+                    if (jj <= n) {
+                        let cb = lowerAsciiByte(strByteAt(b0, jj - 1));
+                        let cost = if (ca == cb) 0 else 1;
+                        let del = arrayGet(prev, jj) + 1;
+                        let ins = arrayGet(curr, jj - 1) + 1;
+                        let sub = arrayGet(prev, jj - 1) + cost;
+                        arraySet(curr, jj, min3(del, ins, sub));
+                        continue(jj + 1)
+                    } else ()
+                };
+                for (k = 0)
+                    invariant 0 <= k && k <= n + 1 && arrayLen(prev) == n + 1 && arrayLen(curr) == n + 1
+                    decreases n + 1 - k
+                {
+                    if (k <= n) {
+                        arraySet(prev, k, arrayGet(curr, k));
+                        continue(k + 1)
+                    } else ()
+                };
+                continue(ii + 1)
+            } else ()
         };
         let dist = arrayGet(prev, n);
         if (dist < 0) 0 else dist
@@ -667,57 +669,47 @@ verified def findClosest(query: String, candidates: List String, prefix: String)
     if (strIsEmpty(query)) {
         None
     } else {
-        let bestName = cellNew("");
-        let bestDist = cellNew(999999);
         let qLen = strLen(query);
-        let cur = cellNew(candidates);
-        while (!isEmpty(cellGet(cur))) {
-            match cellGet(cur) {
-                Nil -> (),
+        let (bestName, bestDist) = for (cur = candidates, bName = "", bDist = 999999) {
+            match cur {
+                Nil -> (bName, bDist),
                 Cons(cand, rest) -> {
-                    cellSet(cur, rest);
                     let cLen = strLen(cand);
                     let maxD = if (cLen <= 3 && qLen <= 3) 1 else 2;
                     let isPrefix = qLen >= 2 && startsWithIgnoreAsciiCase(cand, query);
                     let lenDiff = if (qLen >= cLen) qLen - cLen else cLen - qLen;
                     if (isPrefix) {
                         let effD = if (qLen == cLen) 0 else 1;
-                        if (effD <= maxD && effD < cellGet(bestDist)) {
-                            cellSet(bestDist, effD);
-                            cellSet(bestName, cand)
-                        } else ()
+                        if (effD <= maxD && effD < bDist) continue(rest, cand, effD)
+                        else continue(rest, bName, bDist)
                     } else if (lenDiff <= maxD) {
                         let d = editDistance(query, cand);
-                        if (d <= maxD && d < cellGet(bestDist)) {
-                            cellSet(bestDist, d);
-                            cellSet(bestName, cand)
-                        } else ()
-                    } else ()
+                        if (d <= maxD && d < bDist) continue(rest, cand, d)
+                        else continue(rest, bName, bDist)
+                    } else continue(rest, bName, bDist)
                 },
             }
         };
-        if (cellGet(bestDist) < 999999) Some(prefix + cellGet(bestName)) else None
+        if (bestDist < 999999) Some(prefix + bestName) else None
     }
 
 verified def allLongNames(cmd: Command): List String = {
     let out = vecNew();
-    let fc = cellNew(cmd.cmdFlags);
-    while (!isEmpty(cellGet(fc))) {
-        match cellGet(fc) {
+    for (fc = cmd.cmdFlags) {
+        match fc {
             Nil -> (),
             Cons(f, rest) -> {
-                cellSet(fc, rest);
-                vecPush(out, f.flagName)
+                vecPush(out, f.flagName);
+                continue(rest)
             },
         }
     };
-    let oc = cellNew(cmd.cmdOpts);
-    while (!isEmpty(cellGet(oc))) {
-        match cellGet(oc) {
+    for (oc = cmd.cmdOpts) {
+        match oc {
             Nil -> (),
             Cons(o, rest) -> {
-                cellSet(oc, rest);
-                vecPush(out, o.optName)
+                vecPush(out, o.optName);
+                continue(rest)
             },
         }
     };
@@ -734,34 +726,28 @@ verified def suggestLong(cmd: Command, name: String): Option String =
 
 verified def suggestShort(cmd: Command, ch: String): Option String = {
     let target = toLowerAscii(ch);
-    let fc = cellNew(cmd.cmdFlags);
-    let found = cellNew(None);
-    while (!isEmpty(cellGet(fc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
-        match cellGet(fc) {
-            Nil -> (),
-            Cons(f, rest) -> {
-                cellSet(fc, rest);
-                match f.flagShort {
-                    Some(s) if (toLowerAscii(s) == target) -> cellSet(found, Some("-" + s)),
-                    _ -> (),
-                }
+    let foundFlag = for (fc = cmd.cmdFlags) {
+        match fc {
+            Nil -> None,
+            Cons(f, rest) -> match f.flagShort {
+                Some(s) if (toLowerAscii(s) == target) -> Some("-" + s),
+                _ -> continue(rest),
             },
         }
     };
-    let oc = cellNew(cmd.cmdOpts);
-    while (!isEmpty(cellGet(oc)) && match cellGet(found) { None -> true, Some(_) -> false }) {
-        match cellGet(oc) {
-            Nil -> (),
-            Cons(o, rest) -> {
-                cellSet(oc, rest);
-                match o.optShort {
-                    Some(s) if (toLowerAscii(s) == target) -> cellSet(found, Some("-" + s)),
-                    _ -> (),
-                }
-            },
-        }
+    let found = match foundFlag {
+        Some(x) -> Some(x),
+        None -> for (oc = cmd.cmdOpts) {
+            match oc {
+                Nil -> None,
+                Cons(o, rest) -> match o.optShort {
+                    Some(s) if (toLowerAscii(s) == target) -> Some("-" + s),
+                    _ -> continue(rest),
+                },
+            }
+        },
     };
-    match cellGet(found) {
+    match found {
         Some(x) -> Some(x),
         None -> {
             if (target == "h") {
@@ -780,13 +766,12 @@ verified def suggestShort(cmd: Command, ch: String): Option String = {
 
 verified def suggestSubcommand(cmd: Command, name: String): Option String = {
     let out = vecNew();
-    let sc = cellNew(cmd.cmdSubcommands);
-    while (!isEmpty(cellGet(sc))) {
-        match cellGet(sc) {
+    for (sc = cmd.cmdSubcommands) {
+        match sc {
             Nil -> (),
             Cons(sub, rest) -> {
-                cellSet(sc, rest);
-                vecPush(out, sub.cmdName)
+                vecPush(out, sub.cmdName);
+                continue(rest)
             },
         }
     };
@@ -954,12 +939,10 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
         let b = bufNew();
         bufPushStr(b, cmdPath);
         bufPushStr(b, " [OPTIONS]");
-        let ac = cellNew(cmd.cmdArgs);
-        while (!isEmpty(cellGet(ac))) {
-            match cellGet(ac) {
+        for (ac = cmd.cmdArgs) {
+            match ac {
                 Nil -> (),
                 Cons(a, rest) -> {
-                    cellSet(ac, rest);
                     let up = toUpperAscii(a.argName);
                     bufPushStr(b, " ");
                     if (a.argRequired) {
@@ -971,7 +954,8 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
                         bufPushStr(b, up);
                         bufPushStr(b, "]")
                     };
-                    if (a.argMultiple) bufPushStr(b, "...") else ()
+                    if (a.argMultiple) bufPushStr(b, "...") else ();
+                    continue(rest)
                 },
             }
         };
@@ -987,31 +971,28 @@ verified def renderUsageLine(cmd: Command, cmdPath: String): String = match cmd.
 }
 
 verified def formatRowList(b: StringBuf, rows: List (String, String)): Void = {
-    let maxW = cellNew(0);
-    let c1 = cellNew(rows);
-    while (!isEmpty(cellGet(c1))) {
-        match cellGet(c1) {
-            Nil -> (),
+    let maxW = for (c1 = rows, mw = 0) {
+        match c1 {
+            Nil -> mw,
             Cons((left, _), rest) -> {
-                cellSet(c1, rest);
-                if (strLen(left) > cellGet(maxW)) cellSet(maxW, strLen(left)) else ()
+                let nMw = if (strLen(left) > mw) strLen(left) else mw;
+                continue(rest, nMw)
             },
         }
     };
-    let c2 = cellNew(rows);
-    while (!isEmpty(cellGet(c2))) {
-        match cellGet(c2) {
+    for (c2 = rows) {
+        match c2 {
             Nil -> (),
             Cons((left, right), rest) -> {
-                cellSet(c2, rest);
                 bufPushStr(b, "  ");
                 bufPushStr(b, left);
                 if (!strIsEmpty(right)) {
-                    let pad = rowPadWidth(cellGet(maxW), strLen(left));
+                    let pad = rowPadWidth(maxW, strLen(left));
                     pushSpaces(b, pad);
                     bufPushStr(b, right)
                 } else ();
-                bufPushByte(b, 10)
+                bufPushByte(b, 10);
+                continue(rest)
             },
         }
     }
@@ -1044,12 +1025,10 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
         bufPushByte(b, 10);
         bufPushLine(b, "Arguments:");
         let rows = vecNew();
-        let ac = cellNew(cmd.cmdArgs);
-        while (!isEmpty(cellGet(ac))) {
-            match cellGet(ac) {
+        for (ac = cmd.cmdArgs) {
+            match ac {
                 Nil -> (),
                 Cons(a, rest) -> {
-                    cellSet(ac, rest);
                     let up = toUpperAscii(a.argName);
                     let label0 = if (a.argRequired) "<" + up + ">" else "[" + up + "]";
                     let label = if (a.argMultiple) label0 + "..." else label0;
@@ -1062,7 +1041,8 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
                             },
                         None -> a.argHelp,
                     };
-                    vecPush(rows, (label, desc))
+                    vecPush(rows, (label, desc));
+                    continue(rest)
                 },
             }
         };
@@ -1073,26 +1053,23 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
     bufPushByte(b, 10);
     bufPushLine(b, "Options:");
     let optRows = vecNew();
-    let fc = cellNew(cmd.cmdFlags);
-    while (!isEmpty(cellGet(fc))) {
-        match cellGet(fc) {
+    for (fc = cmd.cmdFlags) {
+        match fc {
             Nil -> (),
             Cons(f, rest) -> {
-                cellSet(fc, rest);
                 let left = match f.flagShort {
                     Some(s) -> "-" + s + ", --" + f.flagName,
                     None -> "    --" + f.flagName,
                 };
-                vecPush(optRows, (left, f.flagHelp))
+                vecPush(optRows, (left, f.flagHelp));
+                continue(rest)
             },
         }
     };
-    let oc = cellNew(cmd.cmdOpts);
-    while (!isEmpty(cellGet(oc))) {
-        match cellGet(oc) {
+    for (oc = cmd.cmdOpts) {
+        match oc {
             Nil -> (),
             Cons(o, rest) -> {
-                cellSet(oc, rest);
                 let ph = optPlaceholder(o);
                 let valPart = if (o.optMultiple) " <" + ph + ">..." else " <" + ph + ">";
                 let left = match o.optShort {
@@ -1109,7 +1086,8 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
                         },
                     None -> desc0,
                 };
-                vecPush(optRows, (left, desc))
+                vecPush(optRows, (left, desc));
+                continue(rest)
             },
         }
     };
@@ -1133,17 +1111,16 @@ verified def renderHelpWithPath(cmd: Command, cmdPath: String): String = {
         bufPushByte(b, 10);
         bufPushLine(b, "Commands:");
         let subRows = vecNew();
-        let sc = cellNew(cmd.cmdSubcommands);
-        while (!isEmpty(cellGet(sc))) {
-            match cellGet(sc) {
+        for (sc = cmd.cmdSubcommands) {
+            match sc {
                 Nil -> (),
                 Cons(sub, rest) -> {
-                    cellSet(sc, rest);
                     let about = match sub.cmdAbout {
                         Some(d) -> d,
                         None -> "",
                     };
-                    vecPush(subRows, (sub.cmdName, about))
+                    vecPush(subRows, (sub.cmdName, about));
+                    continue(rest)
                 },
             }
         };
@@ -1338,13 +1315,12 @@ verified def recordOptValue(
 
 verified def listToVec(xs: List String): Vec String = {
     let v = vecNew();
-    let cur = cellNew(xs);
-    while (!isEmpty(cellGet(cur))) {
-        match cellGet(cur) {
+    for (cur = xs) {
+        match cur {
             Nil -> (),
             Cons(h, t) -> {
                 vecPush(v, h);
-                cellSet(cur, t)
+                continue(t)
             },
         }
     };
@@ -1353,11 +1329,12 @@ verified def listToVec(xs: List String): Vec String = {
 
 verified def sliceVecToList(v: Vec String, startIdx: Int): List String = {
     let out = vecNew();
-    let i = cellNew(startIdx);
     let n = vecLen(v);
-    while (cellGet(i) < n) {
-        vecPush(out, vecGetOr(v, cellGet(i), ""));
-        cellSet(i, cellGet(i) + 1)
+    for (i = startIdx) {
+        if (i < n) {
+            vecPush(out, vecGetOr(v, i, ""));
+            continue(i + 1)
+        } else ()
     };
     vecToList(out)
 }
@@ -1365,12 +1342,10 @@ verified def sliceVecToList(v: Vec String, startIdx: Int): List String = {
 verified def freezeFlags(flags: List FlagSpec, m: Map String Int): List (String, Int) = {
     let out = vecNew();
     let seen: Map String Bool = mapNew();
-    let cur = cellNew(flags);
-    while (!isEmpty(cellGet(cur))) {
-        match cellGet(cur) {
+    for (cur = flags) {
+        match cur {
             Nil -> (),
             Cons(f, rest) -> {
-                cellSet(cur, rest);
                 match mapGet(seen, f.flagName) {
                     Some(_) -> (),
                     None -> {
@@ -1380,7 +1355,8 @@ verified def freezeFlags(flags: List FlagSpec, m: Map String Int): List (String,
                             _ -> (),
                         }
                     },
-                }
+                };
+                continue(rest)
             },
         }
     };
@@ -1390,12 +1366,10 @@ verified def freezeFlags(flags: List FlagSpec, m: Map String Int): List (String,
 verified def freezeEntries(opts: List OptSpec, args: List ArgSpec, m: Map String (List a)): List (String, List a) = {
     let out = vecNew();
     let seen: Map String Bool = mapNew();
-    let oc = cellNew(opts);
-    while (!isEmpty(cellGet(oc))) {
-        match cellGet(oc) {
+    for (oc = opts) {
+        match oc {
             Nil -> (),
             Cons(o, rest) -> {
-                cellSet(oc, rest);
                 match mapGet(seen, o.optName) {
                     Some(_) -> (),
                     None -> {
@@ -1405,16 +1379,15 @@ verified def freezeEntries(opts: List OptSpec, args: List ArgSpec, m: Map String
                             None -> (),
                         }
                     },
-                }
+                };
+                continue(rest)
             },
         }
     };
-    let ac = cellNew(args);
-    while (!isEmpty(cellGet(ac))) {
-        match cellGet(ac) {
+    for (ac = args) {
+        match ac {
             Nil -> (),
             Cons(a, rest) -> {
-                cellSet(ac, rest);
                 match mapGet(seen, a.argName) {
                     Some(_) -> (),
                     None -> {
@@ -1424,7 +1397,8 @@ verified def freezeEntries(opts: List OptSpec, args: List ArgSpec, m: Map String
                             None -> (),
                         }
                     },
-                }
+                };
+                continue(rest)
             },
         }
     };
@@ -1518,121 +1492,124 @@ verified def parseWithPath(cmd: Command, argv: List String, cmdPath: String): Re
     let subMatch: Cell (Option (String, Matches)) = cellNew(None);
     let earlyOut: Cell (Option (Result ParseOutcome CliError)) = cellNew(None);
 
-    while (cellGet(idx) < nToks && match cellGet(earlyOut) { None -> true, Some(_) -> false }) {
-        let i = cellGet(idx);
-        let tok = vecGetOr(toks, i, "");
-        cellSet(idx, i + 1);
+    for (_step = 0) {
+        if (cellGet(idx) < nToks && match cellGet(earlyOut) { None -> true, Some(_) -> false }) {
+            let i = cellGet(idx);
+            let tok = vecGetOr(toks, i, "");
+            cellSet(idx, i + 1);
 
-        if (cellGet(afterDoubleDash)) {
-            vecPush(posVec, tok)
-        } else if (tok == "--") {
-            cellSet(afterDoubleDash, true)
-        } else if (strStartsWith(tok, "--") && strLen(tok) > 2) {
-            // Long flag or option
-            let (name, inlineVal) = match strIndexOfByte(tok, 61, 2) {
-                Some(eqPos) if (eqPos >= 2) -> (strSlice(tok, 2, eqPos), Some(strSlice(tok, eqPos + 1, strLen(tok)))),
-                _ -> (strSlice(tok, 2, strLen(tok)), None),
-            };
-            if (strIsEmpty(name)) {
-                cellSet(earlyOut, Some(Err(UnknownFlag {
-                    errFlag: tok,
-                    errSuggestion: None,
-                    errUsage: usage,
-                })))
-            } else if (name == "help" && !hasUserLong(cmd, "help")) {
-                match inlineVal {
-                    Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--help", errUsage: usage }))),
-                    None -> cellSet(earlyOut, Some(Ok(ShowHelp(renderHelpWithPath(cmd, cmdPath))))),
-                }
-            } else if (name == "version" && !hasUserLong(cmd, "version") && match cmd.cmdVersion { Some(_) -> true, None -> false }) {
-                match inlineVal {
-                    Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--version", errUsage: usage }))),
-                    None -> cellSet(earlyOut, Some(Ok(ShowVersion(renderVersion(cmd))))),
-                }
-            } else {
-                match findFlagByLong(cmd.cmdFlags, name) {
-                    Some(f) -> match inlineVal {
-                        Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--" + f.flagName, errUsage: usage }))),
-                        None -> incrementFlag(flagCounts, f.flagName),
-                    },
-                    None -> match findOptByLong(cmd.cmdOpts, name) {
-                        Some(o) -> {
-                            let rawOpt = match inlineVal {
-                                Some(v) -> Some(v),
-                                None ->
-                                    if (cellGet(idx) < nToks) {
-                                        let v = vecGetOr(toks, cellGet(idx), "");
-                                        cellSet(idx, cellGet(idx) + 1);
-                                        Some(v)
-                                    } else {
-                                        None
-                                    },
-                            };
-                            match rawOpt {
-                                None -> cellSet(earlyOut, Some(Err(MissingOptionValue {
-                                    errOption: "--" + o.optName,
-                                    errValueName: optPlaceholder(o),
-                                    errUsage: usage,
-                                }))),
-                                Some(raw) -> match recordOptValue(valMap, rawMap, o, raw, usage) {
-                                    Ok(_) -> (),
-                                    Err(e) -> cellSet(earlyOut, Some(Err(e))),
-                                },
-                            }
-                        },
-                        None -> cellSet(earlyOut, Some(Err(UnknownFlag {
-                            errFlag: "--" + name,
-                            errSuggestion: suggestLong(cmd, name),
-                            errUsage: usage,
-                        }))),
-                    },
-                }
-            }
-        } else if (strStartsWith(tok, "-") && strLen(tok) > 1) {
-            // Short flag(s) or short option (unless it's a negative number and not a registered short flag)
-            let firstCh = strSlice(tok, 1, 2);
-            if (isNegativeNumberToken(tok) && !hasUserShort(cmd, firstCh)) {
+            if (cellGet(afterDoubleDash)) {
                 vecPush(posVec, tok)
-            } else {
-                parseShortCluster(cmd, cmdPath, usage, toks, nToks, idx, flagCounts, valMap, rawMap, earlyOut, tok, strLen(tok), 1)
-            }
-        } else {
-            // Non-flag token (before `--`):
-            // Fill any currently required positional slot first; otherwise check subcommands
-            // before falling back to optional/variadic positional arguments.
-            if (!isEmpty(cmd.cmdSubcommands)) {
-                let posCount = vecLen(posVec);
-                if (currentArgRequired(cmd.cmdArgs, posCount)) {
-                    vecPush(posVec, tok)
+            } else if (tok == "--") {
+                cellSet(afterDoubleDash, true)
+            } else if (strStartsWith(tok, "--") && strLen(tok) > 2) {
+                // Long flag or option
+                let (name, inlineVal) = match strIndexOfByte(tok, 61, 2) {
+                    Some(eqPos) if (eqPos >= 2) -> (strSlice(tok, 2, eqPos), Some(strSlice(tok, eqPos + 1, strLen(tok)))),
+                    _ -> (strSlice(tok, 2, strLen(tok)), None),
+                };
+                if (strIsEmpty(name)) {
+                    cellSet(earlyOut, Some(Err(UnknownFlag {
+                        errFlag: tok,
+                        errSuggestion: None,
+                        errUsage: usage,
+                    })))
+                } else if (name == "help" && !hasUserLong(cmd, "help")) {
+                    match inlineVal {
+                        Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--help", errUsage: usage }))),
+                        None -> cellSet(earlyOut, Some(Ok(ShowHelp(renderHelpWithPath(cmd, cmdPath))))),
+                    }
+                } else if (name == "version" && !hasUserLong(cmd, "version") && match cmd.cmdVersion { Some(_) -> true, None -> false }) {
+                    match inlineVal {
+                        Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--version", errUsage: usage }))),
+                        None -> cellSet(earlyOut, Some(Ok(ShowVersion(renderVersion(cmd))))),
+                    }
                 } else {
-                    match findSubcommand(cmd.cmdSubcommands, tok) {
-                        Some(sub) -> {
-                            let subArgv = sliceVecToList(toks, cellGet(idx));
-                            cellSet(idx, nToks);
-                            match parseWithPath(sub, subArgv, cmdPath + " " + sub.cmdName) {
-                                Ok(Parsed(sm)) -> cellSet(subMatch, Some((sub.cmdName, sm))),
-                                Ok(ShowHelp(h)) -> cellSet(earlyOut, Some(Ok(ShowHelp(h)))),
-                                Ok(ShowVersion(v)) -> cellSet(earlyOut, Some(Ok(ShowVersion(v)))),
-                                Err(e) -> cellSet(earlyOut, Some(Err(e))),
-                            }
+                    match findFlagByLong(cmd.cmdFlags, name) {
+                        Some(f) -> match inlineVal {
+                            Some(_) -> cellSet(earlyOut, Some(Err(FlagTakesNoValue { errFlag: "--" + f.flagName, errUsage: usage }))),
+                            None -> incrementFlag(flagCounts, f.flagName),
                         },
-                        None -> {
-                            if (acceptsMorePositionals(cmd.cmdArgs, posCount)) {
-                                vecPush(posVec, tok)
-                            } else {
-                                cellSet(earlyOut, Some(Err(UnknownSubcommand {
-                                    errSubcommand: tok,
-                                    errSuggestion: suggestSubcommand(cmd, tok),
-                                    errUsage: usage,
-                                })))
-                            }
+                        None -> match findOptByLong(cmd.cmdOpts, name) {
+                            Some(o) -> {
+                                let rawOpt = match inlineVal {
+                                    Some(v) -> Some(v),
+                                    None ->
+                                        if (cellGet(idx) < nToks) {
+                                            let v = vecGetOr(toks, cellGet(idx), "");
+                                            cellSet(idx, cellGet(idx) + 1);
+                                            Some(v)
+                                        } else {
+                                            None
+                                        },
+                                };
+                                match rawOpt {
+                                    None -> cellSet(earlyOut, Some(Err(MissingOptionValue {
+                                        errOption: "--" + o.optName,
+                                        errValueName: optPlaceholder(o),
+                                        errUsage: usage,
+                                    }))),
+                                    Some(raw) -> match recordOptValue(valMap, rawMap, o, raw, usage) {
+                                        Ok(_) -> (),
+                                        Err(e) -> cellSet(earlyOut, Some(Err(e))),
+                                    },
+                                }
+                            },
+                            None -> cellSet(earlyOut, Some(Err(UnknownFlag {
+                                errFlag: "--" + name,
+                                errSuggestion: suggestLong(cmd, name),
+                                errUsage: usage,
+                            }))),
                         },
                     }
                 }
+            } else if (strStartsWith(tok, "-") && strLen(tok) > 1) {
+                // Short flag(s) or short option (unless it's a negative number and not a registered short flag)
+                let firstCh = strSlice(tok, 1, 2);
+                if (isNegativeNumberToken(tok) && !hasUserShort(cmd, firstCh)) {
+                    vecPush(posVec, tok)
+                } else {
+                    parseShortCluster(cmd, cmdPath, usage, toks, nToks, idx, flagCounts, valMap, rawMap, earlyOut, tok, strLen(tok), 1)
+                }
             } else {
-                vecPush(posVec, tok)
-            }
-        }
+                // Non-flag token (before `--`):
+                // Fill any currently required positional slot first; otherwise check subcommands
+                // before falling back to optional/variadic positional arguments.
+                if (!isEmpty(cmd.cmdSubcommands)) {
+                    let posCount = vecLen(posVec);
+                    if (currentArgRequired(cmd.cmdArgs, posCount)) {
+                        vecPush(posVec, tok)
+                    } else {
+                        match findSubcommand(cmd.cmdSubcommands, tok) {
+                            Some(sub) -> {
+                                let subArgv = sliceVecToList(toks, cellGet(idx));
+                                cellSet(idx, nToks);
+                                match parseWithPath(sub, subArgv, cmdPath + " " + sub.cmdName) {
+                                    Ok(Parsed(sm)) -> cellSet(subMatch, Some((sub.cmdName, sm))),
+                                    Ok(ShowHelp(h)) -> cellSet(earlyOut, Some(Ok(ShowHelp(h)))),
+                                    Ok(ShowVersion(v)) -> cellSet(earlyOut, Some(Ok(ShowVersion(v)))),
+                                    Err(e) -> cellSet(earlyOut, Some(Err(e))),
+                                }
+                            },
+                            None -> {
+                                if (acceptsMorePositionals(cmd.cmdArgs, posCount)) {
+                                    vecPush(posVec, tok)
+                                } else {
+                                    cellSet(earlyOut, Some(Err(UnknownSubcommand {
+                                        errSubcommand: tok,
+                                        errSuggestion: suggestSubcommand(cmd, tok),
+                                        errUsage: usage,
+                                    })))
+                                }
+                            },
+                        }
+                    }
+                } else {
+                    vecPush(posVec, tok)
+                }
+            };
+            continue(_step)
+        } else ()
     };
 
     match cellGet(earlyOut) {
@@ -1643,142 +1620,140 @@ verified def parseWithPath(cmd: Command, argv: List String, cmdPath: String): Re
                 Err(MissingSubcommand { errUsage: usage })
             } else {
                 // Apply option defaults & check required options
-                let optErr: Cell (Option CliError) = cellNew(None);
-                let oc = cellNew(cmd.cmdOpts);
-                while (!isEmpty(cellGet(oc)) && match cellGet(optErr) { None -> true, Some(_) -> false }) {
-                    match cellGet(oc) {
-                        Nil -> (),
-                        Cons(o, rest) -> {
-                            cellSet(oc, rest);
-                            match mapGet(valMap, o.optName) {
-                                Some(_) -> (),
-                                None -> match o.optDefault {
-                                    Some(defStr) -> match recordOptValue(valMap, rawMap, o, defStr, usage) {
-                                        Ok(_) -> (),
-                                        Err(e) -> cellSet(optErr, Some(e)),
-                                    },
-                                    None -> if (o.optRequired) {
-                                        cellSet(optErr, Some(MissingRequiredOption {
-                                            errOption: "--" + o.optName,
-                                            errUsage: usage,
-                                        }))
-                                    } else (),
+                let optErr = for (oc = cmd.cmdOpts) {
+                    match oc {
+                        Nil -> None,
+                        Cons(o, rest) -> match mapGet(valMap, o.optName) {
+                            Some(_) -> continue(rest),
+                            None -> match o.optDefault {
+                                Some(defStr) -> match recordOptValue(valMap, rawMap, o, defStr, usage) {
+                                    Ok(_) -> continue(rest),
+                                    Err(e) -> Some(e),
                                 },
-                            }
+                                None -> if (o.optRequired) {
+                                    Some(MissingRequiredOption {
+                                        errOption: "--" + o.optName,
+                                        errUsage: usage,
+                                    })
+                                } else continue(rest),
+                            },
                         },
                     }
                 };
 
-                match cellGet(optErr) {
+                match optErr {
                     Some(e) -> Err(e),
                     None -> {
                         // Bind positional arguments
-                        let posErr: Cell (Option CliError) = cellNew(None);
-                        let pIdx = cellNew(0);
                         let nPos = vecLen(posVec);
-                        let ac = cellNew(cmd.cmdArgs);
-                        while (!isEmpty(cellGet(ac)) && match cellGet(posErr) { None -> true, Some(_) -> false }) {
-                            match cellGet(ac) {
-                                Nil -> (),
-                                Cons(a, rest) -> {
-                                    cellSet(ac, rest);
+                        let (posErr, finalPIdx) = for (ac = cmd.cmdArgs, pIdx = 0) {
+                            match ac {
+                                Nil -> (None, pIdx),
+                                Cons(a, rest) ->
                                     if (a.argMultiple) {
-                                        if (cellGet(pIdx) < nPos) {
+                                        if (pIdx < nPos) {
                                             let vs = vecNew();
                                             let rs = vecNew();
-                                            while (cellGet(pIdx) < nPos && match cellGet(posErr) { None -> true, Some(_) -> false }) {
-                                                let raw = vecGetOr(posVec, cellGet(pIdx), "");
-                                                cellSet(pIdx, cellGet(pIdx) + 1);
-                                                match parseTypedValue(a.argKind, raw) {
-                                                    Ok(v) -> {
-                                                        vecPush(vs, v);
-                                                        vecPush(rs, raw)
-                                                    },
-                                                    Err(detail) -> cellSet(posErr, Some(InvalidValue {
-                                                        errTarget: "<" + toUpperAscii(a.argName) + ">",
-                                                        errRaw: raw,
-                                                        errExpected: a.argKind,
-                                                        errDetail: detail,
-                                                        errUsage: usage,
-                                                    })),
-                                                }
+                                            let (mErr, nextPIdx) = for (pi = pIdx) {
+                                                if (pi < nPos) {
+                                                    let raw = vecGetOr(posVec, pi, "");
+                                                    match parseTypedValue(a.argKind, raw) {
+                                                        Ok(v) -> {
+                                                            vecPush(vs, v);
+                                                            vecPush(rs, raw);
+                                                            continue(pi + 1)
+                                                        },
+                                                        Err(detail) -> (Some(InvalidValue {
+                                                            errTarget: "<" + toUpperAscii(a.argName) + ">",
+                                                            errRaw: raw,
+                                                            errExpected: a.argKind,
+                                                            errDetail: detail,
+                                                            errUsage: usage,
+                                                        }), pi + 1),
+                                                    }
+                                                } else (None, pi)
                                             };
                                             mapInsert(valMap, a.argName, vecToList(vs));
-                                            mapInsert(rawMap, a.argName, vecToList(rs))
+                                            mapInsert(rawMap, a.argName, vecToList(rs));
+                                            match mErr {
+                                                Some(e) -> (Some(e), nextPIdx),
+                                                None -> continue(rest, nextPIdx),
+                                            }
                                         } else {
                                             match a.argDefault {
                                                 Some(defStr) -> match parseTypedValue(a.argKind, defStr) {
                                                     Ok(v) -> {
                                                         mapInsert(valMap, a.argName, [v]);
-                                                        mapInsert(rawMap, a.argName, [defStr])
+                                                        mapInsert(rawMap, a.argName, [defStr]);
+                                                        continue(rest, pIdx)
                                                     },
-                                                    Err(detail) -> cellSet(posErr, Some(InvalidValue {
+                                                    Err(detail) -> (Some(InvalidValue {
                                                         errTarget: "<" + toUpperAscii(a.argName) + ">",
                                                         errRaw: defStr,
                                                         errExpected: a.argKind,
                                                         errDetail: detail,
                                                         errUsage: usage,
-                                                    })),
+                                                    }), pIdx),
                                                 },
                                                 None -> if (a.argRequired) {
-                                                    cellSet(posErr, Some(MissingRequiredArg {
+                                                    (Some(MissingRequiredArg {
                                                         errArg: a.argName,
                                                         errUsage: usage,
-                                                    }))
-                                                } else (),
+                                                    }), pIdx)
+                                                } else continue(rest, pIdx),
                                             }
                                         }
                                     } else {
-                                        if (cellGet(pIdx) < nPos) {
-                                            let raw = vecGetOr(posVec, cellGet(pIdx), "");
-                                            cellSet(pIdx, cellGet(pIdx) + 1);
+                                        if (pIdx < nPos) {
+                                            let raw = vecGetOr(posVec, pIdx, "");
                                             match parseTypedValue(a.argKind, raw) {
                                                 Ok(v) -> {
                                                     mapInsert(valMap, a.argName, [v]);
-                                                    mapInsert(rawMap, a.argName, [raw])
+                                                    mapInsert(rawMap, a.argName, [raw]);
+                                                    continue(rest, pIdx + 1)
                                                 },
-                                                Err(detail) -> cellSet(posErr, Some(InvalidValue {
+                                                Err(detail) -> (Some(InvalidValue {
                                                     errTarget: "<" + toUpperAscii(a.argName) + ">",
                                                     errRaw: raw,
                                                     errExpected: a.argKind,
                                                     errDetail: detail,
                                                     errUsage: usage,
-                                                })),
+                                                }), pIdx + 1),
                                             }
                                         } else {
                                             match a.argDefault {
                                                 Some(defStr) -> match parseTypedValue(a.argKind, defStr) {
                                                     Ok(v) -> {
                                                         mapInsert(valMap, a.argName, [v]);
-                                                        mapInsert(rawMap, a.argName, [defStr])
+                                                        mapInsert(rawMap, a.argName, [defStr]);
+                                                        continue(rest, pIdx)
                                                     },
-                                                    Err(detail) -> cellSet(posErr, Some(InvalidValue {
+                                                    Err(detail) -> (Some(InvalidValue {
                                                         errTarget: "<" + toUpperAscii(a.argName) + ">",
                                                         errRaw: defStr,
                                                         errExpected: a.argKind,
                                                         errDetail: detail,
                                                         errUsage: usage,
-                                                    })),
+                                                    }), pIdx),
                                                 },
                                                 None -> if (a.argRequired) {
-                                                    cellSet(posErr, Some(MissingRequiredArg {
+                                                    (Some(MissingRequiredArg {
                                                         errArg: a.argName,
                                                         errUsage: usage,
-                                                    }))
-                                                } else (),
+                                                    }), pIdx)
+                                                } else continue(rest, pIdx),
                                             }
                                         }
-                                    }
-                                },
+                                    },
                             }
                         };
 
-                        match cellGet(posErr) {
+                        match posErr {
                             Some(e) -> Err(e),
                             None ->
-                                if (cellGet(pIdx) < nPos) {
+                                if (finalPIdx < nPos) {
                                     Err(UnexpectedArg {
-                                        errArg: vecGetOr(posVec, cellGet(pIdx), ""),
+                                        errArg: vecGetOr(posVec, finalPIdx, ""),
                                         errUsage: usage,
                                     })
                                 } else {
@@ -1947,15 +1922,14 @@ pub verified def getStrings(m: Matches, name: String): List String =
         None -> [],
         Some(xs) -> {
             let out = vecNew();
-            let cur = cellNew(xs);
-            while (!isEmpty(cellGet(cur))) {
-                match cellGet(cur) {
+            for (cur = xs) {
+                match cur {
                     Nil -> (),
                     Cons(VString(s), rest) -> {
-                        cellSet(cur, rest);
-                        vecPush(out, s)
+                        vecPush(out, s);
+                        continue(rest)
                     },
-                    Cons(_, rest) -> cellSet(cur, rest),
+                    Cons(_, rest) -> continue(rest),
                 }
             };
             vecToList(out)
@@ -1968,15 +1942,14 @@ pub verified def getInts(m: Matches, name: String): List Int =
         None -> [],
         Some(xs) -> {
             let out = vecNew();
-            let cur = cellNew(xs);
-            while (!isEmpty(cellGet(cur))) {
-                match cellGet(cur) {
+            for (cur = xs) {
+                match cur {
                     Nil -> (),
                     Cons(VInt(v), rest) -> {
-                        cellSet(cur, rest);
-                        vecPush(out, v)
+                        vecPush(out, v);
+                        continue(rest)
                     },
-                    Cons(_, rest) -> cellSet(cur, rest),
+                    Cons(_, rest) -> continue(rest),
                 }
             };
             vecToList(out)
@@ -1989,15 +1962,14 @@ pub verified def getFloats(m: Matches, name: String): List Float =
         None -> [],
         Some(xs) -> {
             let out = vecNew();
-            let cur = cellNew(xs);
-            while (!isEmpty(cellGet(cur))) {
-                match cellGet(cur) {
+            for (cur = xs) {
+                match cur {
                     Nil -> (),
                     Cons(VFloat(v), rest) -> {
-                        cellSet(cur, rest);
-                        vecPush(out, v)
+                        vecPush(out, v);
+                        continue(rest)
                     },
-                    Cons(_, rest) -> cellSet(cur, rest),
+                    Cons(_, rest) -> continue(rest),
                 }
             };
             vecToList(out)
@@ -2010,15 +1982,14 @@ pub verified def getBools(m: Matches, name: String): List Bool =
         None -> [],
         Some(xs) -> {
             let out = vecNew();
-            let cur = cellNew(xs);
-            while (!isEmpty(cellGet(cur))) {
-                match cellGet(cur) {
+            for (cur = xs) {
+                match cur {
                     Nil -> (),
                     Cons(VBool(v), rest) -> {
-                        cellSet(cur, rest);
-                        vecPush(out, v)
+                        vecPush(out, v);
+                        continue(rest)
                     },
-                    Cons(_, rest) -> cellSet(cur, rest),
+                    Cons(_, rest) -> continue(rest),
                 }
             };
             vecToList(out)
